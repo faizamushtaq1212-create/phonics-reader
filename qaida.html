@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qaida - Alif Baa Taa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:linear-gradient(#e6fff3,#fff7e0 60%,#e8f0ff);color:#33261a;text-align:center;min-height:100vh}
+header{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px;background:linear-gradient(90deg,#2a9d8f,#80ed99,#ffd166,#4cc9f0);color:#fff}
+header h1{margin:0;font-size:1.6rem;text-shadow:2px 2px 0 #33261a}
+button,a.btn{font:inherit;font-size:1.2rem;border-radius:18px;border:3px solid #33261a;padding:10px 18px;background:#fff;cursor:pointer;color:#33261a;text-decoration:none;display:inline-block}
+button:active{transform:scale(.95)}
+button.on{background:#ffd166}
+#big{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:min(14rem,38vw);line-height:1.3;margin:6px 0 0;direction:rtl}
+#nm{font-size:2rem;margin-bottom:4px;color:#2a7a6f}
+#say{font-size:1.5rem;min-height:3.2rem;margin:6px 12px;color:#7a2e8a}
+#ctl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
+#ok{background:#80ed99;font-size:1.8rem;padding:12px 28px}
+#opts{display:none;gap:14px;justify-content:center;flex-wrap:wrap;margin:12px}
+#opts button{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:5rem;min-width:110px;background:#fff8c4}
+#grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:rtl;margin:14px 8px}
+#grid button{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:2rem;padding:2px 12px;border-width:2px}
+small{color:#7a6a58}
+.fx{position:fixed;top:-3rem;font-size:2.5rem;animation:fall 2.2s linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+#pop{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;font-size:2rem;background:rgba(255,255,255,.75);pointer-events:none;z-index:8}
+#pop span{font-size:14rem;animation:p .6s infinite}
+@keyframes p{50%{transform:scale(1.07)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🕌 Alif Baa Taa</h1>
+  <button id="mLearn" class="on">📖 Learn</button>
+  <button id="mQuiz">🎯 Find it</button>
+  <button id="stk">🎁 0</button>
+  <button id="mute"></button>
+  <a class="btn" href="index.html">📚 Reading</a>
+</header>
+<div id="big"></div>
+<div id="nm"></div>
+<div id="opts"></div>
+<div id="say"></div>
+<div id="ctl">
+  <button id="prev">◀ Back</button>
+  <button id="hear">🔊 Listen</button>
+  <button id="ok">👍 Right</button>
+  <button id="next">Next ▶</button>
+</div>
+<small>Learn: listen to the letter, she says it after the voice, then press 👍. Find it: the voice says a letter, she taps it.</small>
+<div id="grid"></div>
+<div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
+<script>
+// Lesson 1 of the Qaida: the single letters (huroof mufradat), in order. [letter, name spoken with vowel marks, name in English letters]
+const LET=[['ا','أَلِف','Alif'],['ب','بَا','Baa'],['ت','تَا','Taa'],['ث','ثَا','Thaa'],['ج','جِيم','Jeem'],['ح','حَا','Haa'],['خ','خَا','Khaa'],['د','دَال','Daal'],['ذ','ذَال','Dhaal'],['ر','رَا','Raa'],['ز','زَا','Zaa'],['س','سِين','Seen'],['ش','شِين','Sheen'],['ص','صَاد','Saad'],['ض','ضَاد','Daad'],['ط','طَا','Toa'],['ظ','ظَا','Zoa'],['ع','عَيْن','Ain'],['غ','غَيْن','Ghain'],['ف','فَا','Faa'],['ق','قَاف','Qaaf'],['ك','كَاف','Kaaf'],['ل','لَام','Laam'],['م','مِيم','Meem'],['ن','نُون','Noon'],['و','وَاو','Waaw'],['ه','هَا','Haa (light)'],['ء','هَمْزَة','Hamza'],['ي','يَا','Yaa']];
+const STICKERS=['🐱','🐶','🐷','🐔','🐸','🦆','🐰','🦁','🐼','🐯','🦄','🐙','🐢','🦋','🌈','⭐','🚀','🍭','🎈','🍓'];
+const NAME=localStorage.getItem('name')||'friend', NAME_SAY=localStorage.getItem('namesay')||NAME;
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.floor(Math.random()*a.length)];
+let i=0,mode='learn',token=0,mute=localStorage.getItem('mute')==='1',en,ar,ans=0,owned=JSON.parse(localStorage.getItem('stickers')||'[]');
+
+// ---- voices: English female for praise, Arabic voice for the letter names ----
+const FEM=/female|zira|hazel|libby|sonia|susan|samantha|karen|serena|moira|tessa|aria|jenny|fiona|hoda|salma|laila|natural/i,MALE=/\bmale\b|david|mark|george|daniel|ryan|guy|james|alex|fred|thomas|oliver|maged|naayf/i;
+function pick(re){const vs=speechSynthesis.getVoices().filter(v=>re.test(v.lang));const s=v=>(FEM.test(v.name)?4:0)-(MALE.test(v.name)?6:0)+(/en-GB|ar-SA/i.test(v.lang)?2:0);return vs.sort((a,b)=>s(b)-s(a))[0]}
+function pickVoices(){en=pick(/^en/i);ar=pick(/^ar/i)}
+speechSynthesis.onvoiceschanged=pickVoices;pickVoices();
+function speak(t,v,lang,rate){
+  if(mute)return wait(Math.min(1500,300+t.length*45));
+  return new Promise(r=>{const u=new SpeechSynthesisUtterance(t),tm=setTimeout(r,9000);if(v)u.voice=v;u.lang=v?v.lang:lang;u.rate=rate;u.pitch=1.2;u.onend=u.onerror=()=>{clearTimeout(tm);r()};speechSynthesis.speak(u)})}
+const say=(t,rate=.85)=>speak(t.split(NAME).join(NAME_SAY),en,'en-GB',rate);
+// the letter name in Arabic, slowly; if the phone has no Arabic voice, say it in English letters instead
+const sayAr=k=>ar?speak(LET[k][1],ar,'ar-SA',.55):say(LET[k][2],.6);
+const bubble=t=>$('say').textContent=t;
+const talk=async t=>{bubble(t);await say(t)};
+function stop(){token++;speechSynthesis.cancel()}
+function setMute(m){mute=m;localStorage.setItem('mute',m?'1':'0');$('mute').textContent=m?'🔇 Voice OFF':'🔊 Voice ON';if(m)speechSynthesis.cancel()}
+
+// ---- stickers (same album as the reading page) ----
+function burst(em){for(let k=0;k<16;k++){const s=document.createElement('span');s.className='fx';s.textContent=em;s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),3000)}}
+async function award(){const em=rnd(STICKERS);owned.push(em);localStorage.setItem('stickers',JSON.stringify(owned));$('stk').textContent='🎁 '+owned.length;$('popem').textContent=em;$('pop').style.display='flex';burst(em);await wait(2300);$('pop').style.display='none'}
+
+// ---- learn: listen, she says it, parent presses 👍 ----
+async function show(){
+  stop();const my=token;$('opts').style.display='none';$('big').textContent=LET[i][0];$('nm').textContent=LET[i][2];
+  document.querySelectorAll('#grid button').forEach((b,k)=>b.classList.toggle('on',k===i));
+  if(!ar&&!mute)bubble('No Arabic voice on this device, so the letter name is said in English letters.');
+  await listen(my);
+}
+async function listen(my=token){
+  bubble(`Listen, ${NAME}: ${LET[i][2]}`);await sayAr(i);if(my!==token)return;
+  await wait(700);if(my!==token)return;await talk(`Now you say it, ${NAME}! Then press 👍.`);
+}
+async function right(){
+  stop();const my=token;const m=rnd([`Brilliant, ${NAME}!`,`Well done, ${NAME}! MashaAllah!`,`Great job, ${NAME}!`]);
+  bubble(m);await say(m,.9);if(my!==token)return;await award();if(my!==token)return;go(1);
+}
+function go(d){i=(i+d+LET.length)%LET.length;mode==='quiz'?quiz():show()}
+
+// ---- quiz: the voice says a letter, she taps it ----
+async function quiz(){
+  stop();const my=token;ans=i;$('big').textContent='❓';$('nm').textContent='';
+  const set=new Set([ans]);while(set.size<4)set.add(Math.floor(Math.random()*LET.length));
+  $('opts').textContent='';$('opts').style.display='flex';
+  [...set].sort(()=>Math.random()-.5).forEach(k=>{const b=document.createElement('button');b.textContent=LET[k][0];b.onclick=()=>pickOpt(k);$('opts').append(b)});
+  bubble(`Find the letter: ${LET[ans][2]}`);await sayAr(ans);
+}
+async function pickOpt(k){
+  if(k!==ans){await talk(`Try again, ${NAME}. You can do it!`);return}
+  stop();const my=token;$('big').textContent=LET[ans][0];$('nm').textContent=LET[ans][2];
+  const m=`Yes! That is ${LET[ans][2]}. Well done, ${NAME}!`;bubble(m);await say(m,.9);if(my!==token)return;
+  await award();if(my!==token)return;i=Math.floor(Math.random()*LET.length);quiz();
+}
+function setMode(m){mode=m;$('mLearn').classList.toggle('on',m==='learn');$('mQuiz').classList.toggle('on',m==='quiz');$('ok').style.display=m==='learn'?'':'none';$('prev').style.display=$('next').style.display=m==='learn'?'':'none';m==='quiz'?quiz():show()}
+
+// ---- wiring ----
+LET.forEach((l,k)=>{const b=document.createElement('button');b.textContent=l[0];b.onclick=()=>{i=k;setMode('learn')};$('grid').append(b)});
+$('mLearn').onclick=()=>setMode('learn');$('mQuiz').onclick=()=>setMode('quiz');
+$('hear').onclick=()=>{stop();mode==='quiz'?sayAr(ans):listen(token)};
+$('ok').onclick=right;$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('mute').onclick=()=>setMute(!mute);setMute(mute);
+$('stk').textContent='🎁 '+owned.length;$('stk').onclick=()=>alert('Stickers: '+(owned.join(' ')||'none yet'));
+setMode('learn');
+</script>
+</body>
+</html>

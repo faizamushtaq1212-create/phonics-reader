@@ -44,7 +44,8 @@ small{color:#7a6a58}
   <h1 id="title"></h1>
   <select id="story"></select>
   <button id="stk">🎁 0</button>
-  <label><input type="checkbox" id="finger" checked> 👆 finger reminder</label>
+  <a href="qaida.html" style="font:inherit;font-size:1.2rem;border-radius:18px;border:3px solid #33261a;padding:10px 18px;background:#fff;color:#33261a;text-decoration:none">🕌 Qaida</a>
+  <label><input type="checkbox" id="finger"> 👆 finger reminder</label>
 </header>
 <div id="pic"></div>
 <div id="sent"></div>
@@ -133,7 +134,7 @@ function mark(i,c){const el=words[i].el;el.classList.remove('now','good');if(c)e
 function stop(){token++;clearInterval(ft);speechSynthesis.cancel()}
 
 // ---- finger: reminder only (never blocks her). Sliding a finger lights the letter under it; a quick tap sounds the word out ----
-function armFinger(){pointed=false;clearInterval(ft);if($('finger').checked)ft=setInterval(()=>{if(!pointed)talk(`${NAME}, put your finger on the word. 👆`)},10000)}
+function armFinger(){pointed=false;clearTimeout(ft);if($('finger').checked)ft=setTimeout(()=>{if(!pointed)talk(`${NAME}, put your finger on the word. 👆`)},10000)} // once per sentence, only if ticked
 const wordAt=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.w');
 let down=null;
 function touchAt(e){
@@ -189,7 +190,8 @@ $('title').onclick=()=>{const n=prompt("Child's name?",NAME);if(n){localStorage.
 [1,2].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
 $('story').onchange=e=>{S=+e.target.value;L=0;load()};
 $('hear').onclick=hear;$('next').onclick=next;$('ok').onclick=right;
-$('finger').onchange=armFinger;
+$('finger').checked=localStorage.getItem('finger')==='1';   // off unless a parent ticks it
+$('finger').onchange=()=>{localStorage.setItem('finger',$('finger').checked?'1':'0');armFinger()};
 $('mute').onclick=()=>setMute(!mute);setMute(mute);
 $('voiceSel').onchange=e=>{localStorage.setItem('voice',e.target.value);pickVoice();stop();say(sayName(`Hello ${NAME}! Let's read together.`))};
 $('stk').onclick=()=>{$('grid').textContent=owned.join(' ')||'Read a sentence to win your first sticker!';$('album').style.display='block'};
