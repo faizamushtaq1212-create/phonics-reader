@@ -55,13 +55,13 @@ small{color:#7a6a58}
   <button id="ok">👍 Right</button>
   <button id="next">Next ▶</button>
 </div>
-<small>Put your finger under each word. Tap a word (when not reading) to hear it sounded out. 👍 = parent says "she read it right". Use Chrome or Edge.</small>
+<small>Slide your finger under each word: say each sound, then the whole word. Tap a word (when not reading) to hear it sounded out. 👍 = parent says "she read it right". Use Chrome or Edge.</small>
 <div id="sounds"></div>
 <div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
 <div id="album"><button id="close">✖ Close</button><h2>My stickers</h2><div id="grid"></div></div>
 <script>
 // child's name is asked once and kept only in this phone's browser (never in the public page)
-const NAME=localStorage.getItem('name')||(()=>{const n=(prompt("What is the child's name?")||'friend').trim()||'friend';localStorage.setItem('name',n);return n})();
+const NAME=localStorage.getItem('name')||(()=>{let n='friend';try{n=(prompt("What is the child's name?")||'').trim()||'friend';localStorage.setItem('name',n)}catch{}return n})();
 const NAME_SAY=localStorage.getItem('namesay')||NAME;   // spelling the voice uses (tap the title to change)
 
 // ---- content: lvl 1 = 3-4 word sentences, lvl 2 = 5-6 words. Add stories here ----
@@ -122,8 +122,9 @@ function stop(){running=false;token++;forced=null;if(rec){try{rec.abort()}catch{
 // ---- finger: she must touch the current word (touch or mouse-drag) ----
 function touchAt(e){
   if(!running||!words[wi]||(e.pointerType==='mouse'&&!e.buttons))return;
-  const w=document.elementFromPoint(e.clientX,e.clientY)?.closest('.w');
-  if(w&&w===words[wi].el)pointed=true;
+  const at=document.elementFromPoint(e.clientX,e.clientY),w=at?.closest('.w'),g=at?.closest('.g');
+  if(w&&w===words[wi].el){pointed=true;
+    if(g&&!g.classList.contains('on')){w.querySelectorAll('.g.on').forEach(x=>x.classList.remove('on'));g.classList.add('on')}} // letter under her finger lights up
 }
 document.addEventListener('pointerdown',touchAt);document.addEventListener('pointermove',touchAt);
 async function needFinger(my){
@@ -150,11 +151,15 @@ async function tap(i){stop();const my=token;await soundOut(i,my)}
 // ---- listening ----
 function listen(){return new Promise(res=>{
   if(!SR)return res({t:'nomic'});
-  const r=new SR();rec=r;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;let done=false;
-  const fin=x=>{if(done)return;done=true;forced=null;rec=null;try{r.abort()}catch{}res(x)};forced=fin;
+  // she says the sounds one by one ("k... a... t...") then the word, so keep listening through her pauses
+  const r=new SR();rec=r;r.lang='en-GB';r.maxAlternatives=5;r.continuous=true;r.interimResults=true;let done=false,tm;
+  const fin=x=>{if(done)return;done=true;clearTimeout(tm);forced=null;rec=null;try{r.abort()}catch{}res(x)};forced=fin;
+  const tok=s=>s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
   r.onresult=e=>{
-    const alts=Array.from(e.results[0]).map(a=>a.transcript.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean));
-    alts.some(a=>a.includes(words[wi].w))?fin({t:'ok'}):fin({t:'wrong',heard:(alts[0]||[]).join(' ')});
+    const all=[];for(const x of e.results)for(const a of Array.from(x))all.push(tok(a.transcript));
+    if(all.some(a=>a.includes(words[wi].w)))return fin({t:'ok'});
+    const last=tok(e.results[e.results.length-1][0].transcript);
+    clearTimeout(tm);tm=setTimeout(()=>fin({t:'wrong',heard:last[last.length-1]||''}),3500); // 3.5 s after her last sound = judge it
   };
   r.onerror=e=>fin({t:['not-allowed','service-not-allowed'].includes(e.error)?'denied':'silent'});
   r.onend=()=>fin({t:'silent'});
@@ -172,11 +177,13 @@ async function award(){
 async function run(){
   if(running)return;running=true;const my=++token;$('mic').textContent='⏹ Stop';
   while(my===token&&wi<words.length){
-    mark(wi,'now');bubble('Read the glowing word 👂');
+    mark(wi,'now');bubble(TRICKY[words[wi].w]?'Tricky word! Just say the whole word 👂':'Say each sound, then the whole word 👂');
     if($('finger').checked){await needFinger(my);if(my!==token)return}
+    if(wi===0&&tries===0&&!TRICKY[words[0].w]){await talk(`${NAME}, say each sound, one by one. Then say the whole word.`);if(my!==token)return}
     const r=await listen();if(my!==token)return;
     if(r.t==='denied'||r.t==='nomic'){bubble(r.t==='denied'?'Please allow the microphone, then press Start.':'Please open this in Chrome or Edge.');stop();return}
     if(r.t==='ok'||r.t==='parent'){
+      words[wi].el.querySelectorAll('.g.on').forEach(x=>x.classList.remove('on'));
       mark(wi,'good');tries=0;wi++;pointed=false;
       if(wi<words.length)await talk(++okCount%3===0?`Well done, ${NAME}!`:rnd(PRAISE));
       continue;
