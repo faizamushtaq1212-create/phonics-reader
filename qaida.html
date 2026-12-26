@@ -12,18 +12,20 @@
 body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:linear-gradient(#e6fff3,#fff7e0 60%,#e8f0ff);color:#33261a;text-align:center;min-height:100vh}
 header{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px;background:linear-gradient(90deg,#2a9d8f,#80ed99,#ffd166,#4cc9f0);color:#fff}
 header h1{margin:0;font-size:1.6rem;text-shadow:2px 2px 0 #33261a}
-button,a.btn{font:inherit;font-size:1.2rem;border-radius:18px;border:3px solid #33261a;padding:10px 18px;background:#fff;cursor:pointer;color:#33261a;text-decoration:none;display:inline-block}
+select,button,a.btn{font:inherit;font-size:1.2rem;border-radius:18px;border:3px solid #33261a;padding:10px 18px;background:#fff;cursor:pointer;color:#33261a;text-decoration:none;display:inline-block}
 button:active{transform:scale(.95)}
 button.on{background:#ffd166}
-#big{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:min(14rem,38vw);line-height:1.3;margin:6px 0 0;direction:rtl}
+.ar{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif}
+#big{font-size:min(14rem,38vw);line-height:1.4;margin:6px 0 0;direction:rtl;cursor:pointer}
 #nm{font-size:2rem;margin-bottom:4px;color:#2a7a6f}
-#say{font-size:1.5rem;min-height:3.2rem;margin:6px 12px;color:#7a2e8a}
+#say{font-size:1.3rem;min-height:2.6rem;margin:6px 12px;color:#7a2e8a}
 #ctl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
 #ok{background:#80ed99;font-size:1.8rem;padding:12px 28px}
+#join{background:#ffe066}
 #opts{display:none;gap:14px;justify-content:center;flex-wrap:wrap;margin:12px}
-#opts button{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:5rem;min-width:110px;background:#fff8c4}
+#opts button{font-size:5rem;min-width:110px;background:#fff8c4;direction:rtl}
 #grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:rtl;margin:14px 8px}
-#grid button{font-family:"Noto Naskh Arabic","Traditional Arabic","Scheherazade New","Geeza Pro",serif;font-size:2rem;padding:2px 12px;border-width:2px}
+#grid button{font-size:2rem;padding:2px 12px;border-width:2px}
 small{color:#7a6a58}
 .fx{position:fixed;top:-3rem;font-size:2.5rem;animation:fall 2.2s linear forwards;pointer-events:none;z-index:9}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
@@ -35,47 +37,68 @@ small{color:#7a6a58}
 <body>
 <header>
   <h1>🕌 Alif Baa Taa</h1>
+  <select id="lesson"></select>
   <button id="mLearn" class="on">📖 Learn</button>
   <button id="mQuiz">🎯 Find it</button>
   <button id="stk">🎁 0</button>
   <button id="mute"></button>
   <a class="btn" href="index.html">📚 Reading</a>
 </header>
-<div id="big"></div>
+<div id="big" class="ar"></div>
 <div id="nm"></div>
-<div id="opts"></div>
+<div id="opts" class="ar"></div>
 <div id="say"></div>
 <div id="ctl">
   <button id="prev">◀ Back</button>
   <button id="hear">🔊 Listen</button>
+  <button id="join">🔗 Join</button>
   <button id="ok">👍 Right</button>
   <button id="next">Next ▶</button>
 </div>
-<small>Learn: listen to the letter, she says it after the voice, then press 👍. Find it: the voice says a letter, she taps it.</small>
-<div id="grid"></div>
-<p><small>Practice aid only: the letter names are read by your device's Arabic voice, which cannot teach exact pronunciation (makharij). Please check with a qualified teacher. &nbsp;<a href="privacy.html">Privacy</a></small></p>
+<div id="grid" class="ar"></div>
+<p><small>🔊 Listen (or tap the big letter) says only that sound. Pick a lesson at the top. Practice aid only: the sounds come from your device's Arabic voice, which cannot teach exact pronunciation (makharij) - please check with a qualified teacher. &nbsp;<a href="privacy.html">Privacy</a></small></p>
+<select id="arSel" title="Arabic voice" style="font-size:1rem;padding:6px 10px;border-width:2px"></select>
 <div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
 <script>
-// Lesson 1 of the Qaida: the single letters (huroof mufradat), in order. [letter, name spoken with vowel marks, name in English letters]
+// [letter, name spoken with vowel marks, name in English letters]
 const LET=[['ا','أَلِف','Alif'],['ب','بَا','Baa'],['ت','تَا','Taa'],['ث','ثَا','Thaa'],['ج','جِيم','Jeem'],['ح','حَا','Haa'],['خ','خَا','Khaa'],['د','دَال','Daal'],['ذ','ذَال','Dhaal'],['ر','رَا','Raa'],['ز','زَا','Zaa'],['س','سِين','Seen'],['ش','شِين','Sheen'],['ص','صَاد','Saad'],['ض','ضَاد','Daad'],['ط','طَا','Toa'],['ظ','ظَا','Zoa'],['ع','عَيْن','Ain'],['غ','غَيْن','Ghain'],['ف','فَا','Faa'],['ق','قَاف','Qaaf'],['ك','كَاف','Kaaf'],['ل','لَام','Laam'],['م','مِيم','Meem'],['ن','نُون','Noon'],['و','وَاو','Waaw'],['ه','هَا','Haa (light)'],['ء','هَمْزَة','Hamza'],['ي','يَا','Yaa']];
+const CONS=['','b','t','th','j','H','kh','d','dh','r','z','s','sh','S','D','T','Z',"'",'gh','f','q','k','l','m','n','w','h','','y'];   // same order as LET
+const FATHA='\u064E',KASRA='\u0650',DAMMA='\u064F',SHADDA='\u0651';
+const MK={a:FATHA,i:KASRA,u:DAMMA},LONG={a:'ا',i:'ي',u:'و'},LR={a:'aa',i:'ee',u:'oo'};
+const syl=(k,v)=>(k===0?(v==='i'?'إ':'أ'):LET[k][0])+MK[v];
+const ALL=LET.map((_,k)=>k),NOALIF=ALL.filter(k=>k>0&&k!==27);
+// words: [parts, how it sounds, meaning, picture]. Parts joined = the word.
+const WORDS=[[['أَ','سَ','د'],'asad','lion','🦁'],[['فِ','ي','ل'],'feel','elephant','🐘'],[['جَ','مَ','ل'],'jamal','camel','🐪'],[['سَ','مَ','ك'],'samak','fish','🐟'],[['حِ','صَ','ا','ن'],'hisaan','horse','🐴'],[['أَ','ب'],'ab','father','👨'],[['أُ','مّ'],'umm','mother','👩'],[['بَ','ا','ب'],'baab','door','🚪'],[['كِ','تَ','ا','ب'],'kitaab','book','📖'],[['قَ','لَ','م'],'qalam','pen','✏️'],[['نُ','و','ر'],'noor','light','💡'],[['مَ','ا','ء'],'maa','water','💧'],[['جَ','بَ','ل'],'jabal','mountain','⛰️'],[['وَ','لَ','د'],'walad','boy','👦']];
+// lessons, in the order the Qaida teaches them
+const LESSONS=[
+ {name:'1 · Letters',items:LET.map(l=>({t:l[0],r:l[2],say:l[1]}))},
+ {name:'2 · Zabar ـَ',items:ALL.map(k=>({t:syl(k,'a'),r:CONS[k]+'a',say:syl(k,'a')}))},
+ {name:'3 · Zer ـِ',items:ALL.map(k=>({t:syl(k,'i'),r:CONS[k]+'i',say:syl(k,'i')}))},
+ {name:'4 · Pesh ـُ',items:ALL.map(k=>({t:syl(k,'u'),r:CONS[k]+'u',say:syl(k,'u')}))},
+ {name:'5 · Shadda ـّ',items:NOALIF.map(k=>{const v='aiu'[k%3],t=LET[k][0]+SHADDA+MK[v];return{t,r:CONS[k]+'-'+CONS[k]+v,say:t}})},
+ {name:'6 · Madd (long)',items:NOALIF.map(k=>{const v='aiu'[k%3],t=LET[k][0]+MK[v]+LONG[v];return{t,r:CONS[k]+LR[v],say:t}})},
+ {name:'7 · Join letters → words',items:WORDS.map(([p,r,m,e])=>({t:p.join(''),parts:p,r:`${r} = ${m}`,e,say:p.join('')}))}
+];
 const STICKERS=['🐱','🐶','🐷','🐔','🐸','🦆','🐰','🦁','🐼','🐯','🦄','🐙','🐢','🦋','🌈','⭐','🚀','🍭','🎈','🍓'];
 const NAME=localStorage.getItem('name')||'friend', NAME_SAY=localStorage.getItem('namesay')||NAME;
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.floor(Math.random()*a.length)];
-let i=0,mode='learn',token=0,mute=localStorage.getItem('mute')==='1',en,ar,ans=0,owned=JSON.parse(localStorage.getItem('stickers')||'[]');
+let ls=0,IT=LESSONS[0].items,i=0,mode='learn',token=0,joined=false,ans=0,mute=localStorage.getItem('mute')==='1',en,ar,owned=JSON.parse(localStorage.getItem('stickers')||'[]');
 
-// ---- voices: English female for praise, Arabic voice for the letter names ----
+// ---- voices: Arabic voice says the sounds; a short English praise only after 👍 ----
 const FEM=/female|zira|hazel|libby|sonia|susan|samantha|karen|serena|moira|tessa|aria|jenny|fiona|hoda|salma|laila|natural/i,MALE=/\bmale\b|david|mark|george|daniel|ryan|guy|james|alex|fred|thomas|oliver|maged|naayf/i;
-function pick(re){const vs=speechSynthesis.getVoices().filter(v=>re.test(v.lang));const s=v=>(FEM.test(v.name)?4:0)-(MALE.test(v.name)?6:0)+(/en-GB|ar-SA/i.test(v.lang)?2:0);return vs.sort((a,b)=>s(b)-s(a))[0]}
-function pickVoices(){en=pick(/^en/i);ar=pick(/^ar/i)}
+function voices(re){const s=v=>(FEM.test(v.name)?4:0)-(MALE.test(v.name)?6:0)+(/en-GB|ar-SA/i.test(v.lang)?2:0);return speechSynthesis.getVoices().filter(v=>re.test(v.lang)).sort((a,b)=>s(b)-s(a))}
+function pickVoices(){
+  en=voices(/^en/i)[0];const vs=voices(/^ar/i);ar=vs.find(v=>v.name===localStorage.getItem('arvoice'))||vs[0];
+  $('arSel').innerHTML='';vs.forEach(v=>$('arSel').add(new Option(`${v.name} (${v.lang})`,v.name,false,v===ar)));$('arSel').style.display=vs.length>1?'':'none';
+}
 speechSynthesis.onvoiceschanged=pickVoices;pickVoices();
 function speak(t,v,lang,rate){
-  if(mute)return wait(Math.min(1500,300+t.length*45));
+  if(mute)return wait(400);
   return new Promise(r=>{const u=new SpeechSynthesisUtterance(t),tm=setTimeout(r,9000);if(v)u.voice=v;u.lang=v?v.lang:lang;u.rate=rate;u.pitch=1.2;u.onend=u.onerror=()=>{clearTimeout(tm);r()};speechSynthesis.speak(u)})}
-const say=(t,rate=.85)=>speak(t.split(NAME).join(NAME_SAY),en,'en-GB',rate);
-// the letter name in Arabic, slowly; if the phone has no Arabic voice, say it in English letters instead
-const sayAr=k=>ar?speak(LET[k][1],ar,'ar-SA',.55):say(LET[k][2],.6);
+const say=(t,rate=.9)=>speak(t.split(NAME).join(NAME_SAY),en,'en-GB',rate);
+// ONLY the sound itself. No Arabic voice on the device -> the sound is said in English letters instead.
+const sayItem=it=>{stop();return ar?speak(it.say,ar,'ar-SA',.55):speak(it.r.split(' ')[0],en,'en-GB',.6)};
 const bubble=t=>$('say').textContent=t;
-const talk=async t=>{bubble(t);await say(t)};
 function stop(){token++;speechSynthesis.cancel()}
 function setMute(m){mute=m;localStorage.setItem('mute',m?'1':'0');$('mute').textContent=m?'🔇 Voice OFF':'🔊 Voice ON';if(m)speechSynthesis.cancel()}
 
@@ -83,47 +106,60 @@ function setMute(m){mute=m;localStorage.setItem('mute',m?'1':'0');$('mute').text
 function burst(em){for(let k=0;k<16;k++){const s=document.createElement('span');s.className='fx';s.textContent=em;s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),3000)}}
 async function award(){const em=rnd(STICKERS);owned.push(em);localStorage.setItem('stickers',JSON.stringify(owned));$('stk').textContent='🎁 '+owned.length;$('popem').textContent=em;$('pop').style.display='flex';burst(em);await wait(2300);$('pop').style.display='none'}
 
-// ---- learn: listen, she says it, parent presses 👍 ----
-async function show(){
-  stop();const my=token;$('opts').style.display='none';$('big').textContent=LET[i][0];$('nm').textContent=LET[i][2];
-  document.querySelectorAll('#grid button').forEach((b,k)=>b.classList.toggle('on',k===i));
-  if(!ar&&!mute)bubble('No Arabic voice on this device, so the letter name is said in English letters.');
-  await listen(my);
+// ---- screen ----
+function buildGrid(){$('grid').textContent='';IT.forEach((it,k)=>{const b=document.createElement('button');b.textContent=it.t;b.onclick=()=>{mode==='learn'||setMode('learn');i=k;joined=false;render();sayItem(it)};$('grid').append(b)})}
+function render(){
+  const it=IT[i],w=!!it.parts;
+  $('big').style.fontSize=w?'min(8rem,22vw)':'';
+  $('big').textContent=w&&!joined?it.parts.join(' '):it.t;
+  $('nm').textContent=(it.e?it.e+' ':'')+it.r;
+  $('join').style.display=w?'':'none';
+  [...$('grid').children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  bubble(w?(joined?'Then press 👍.':'Read the letters, then press 🔗 Join.'):'Press 🔊 Listen, say it, then press 👍.');
 }
-async function listen(my=token){
-  bubble(`Listen, ${NAME}: ${LET[i][2]}`);await sayAr(i);if(my!==token)return;
-  await wait(700);if(my!==token)return;await talk(`Now you say it, ${NAME}! Then press 👍.`);
+function setLesson(n){ls=n;IT=LESSONS[n].items;i=0;joined=false;buildGrid();setMode(mode)}
+function setMode(m){
+  mode=m;stop();$('mLearn').classList.toggle('on',m==='learn');$('mQuiz').classList.toggle('on',m==='quiz');
+  for(const id of ['ok','prev','next'])$(id).style.display=m==='learn'?'':'none';
+  if(m==='quiz'){$('join').style.display='none';quiz()}else{$('opts').style.display='none';render()}
 }
+function go(d){i=(i+d+IT.length)%IT.length;joined=false;render()}
 async function right(){
-  stop();const my=token;const m=rnd([`Brilliant, ${NAME}!`,`Well done, ${NAME}! MashaAllah!`,`Great job, ${NAME}!`]);
-  bubble(m);await say(m,.9);if(my!==token)return;await award();if(my!==token)return;go(1);
+  stop();const my=token;const m=`Well done, ${NAME}!`;bubble(m);await say(m);if(my!==token)return;
+  await award();if(my!==token)return;go(1);
 }
-function go(d){i=(i+d+LET.length)%LET.length;mode==='quiz'?quiz():show()}
+// 🔗 Join: say each part, then show and say the joined word
+async function join(){
+  stop();const my=token,it=IT[i];
+  if(ar&&!mute)for(const p of it.parts){await speak(p,ar,'ar-SA',.55);await wait(250);if(my!==token)return}
+  joined=true;render();await sayItem(it);
+}
 
-// ---- quiz: the voice says a letter, she taps it ----
+// ---- quiz: the voice says one sound, she taps it. Nothing else is spoken. ----
 async function quiz(){
-  stop();const my=token;ans=i;$('big').textContent='❓';$('nm').textContent='';
-  const set=new Set([ans]);while(set.size<4)set.add(Math.floor(Math.random()*LET.length));
+  stop();const my=token;ans=Math.floor(Math.random()*IT.length);$('big').style.fontSize='';$('big').textContent='❓';$('nm').textContent='';
+  const set=new Set([ans]);while(set.size<Math.min(4,IT.length))set.add(Math.floor(Math.random()*IT.length));
   $('opts').textContent='';$('opts').style.display='flex';
-  [...set].sort(()=>Math.random()-.5).forEach(k=>{const b=document.createElement('button');b.textContent=LET[k][0];b.onclick=()=>pickOpt(k);$('opts').append(b)});
-  bubble(`Find the letter: ${LET[ans][2]}`);await sayAr(ans);
+  [...set].sort(()=>Math.random()-.5).forEach(k=>{const b=document.createElement('button');b.textContent=IT[k].t;if(IT[k].t.length>3)b.style.fontSize='2.8rem';b.onclick=()=>pickOpt(k);$('opts').append(b)});
+  bubble('Tap the one you heard.');await sayItem(IT[ans]);
 }
 async function pickOpt(k){
-  if(k!==ans){await talk(`Try again, ${NAME}. You can do it!`);return}
-  stop();const my=token;$('big').textContent=LET[ans][0];$('nm').textContent=LET[ans][2];
-  const m=`Yes! That is ${LET[ans][2]}. Well done, ${NAME}!`;bubble(m);await say(m,.9);if(my!==token)return;
-  await award();if(my!==token)return;i=Math.floor(Math.random()*LET.length);quiz();
+  if(k!==ans){bubble('Try again 🙂');return}
+  stop();const my=token;$('big').textContent=IT[ans].t;$('nm').textContent=IT[ans].r;bubble('Yes! 🎉');await say('Yes!');if(my!==token)return;
+  await award();if(my!==token)return;quiz();
 }
-function setMode(m){mode=m;$('mLearn').classList.toggle('on',m==='learn');$('mQuiz').classList.toggle('on',m==='quiz');$('ok').style.display=m==='learn'?'':'none';$('prev').style.display=$('next').style.display=m==='learn'?'':'none';m==='quiz'?quiz():show()}
 
 // ---- wiring ----
-LET.forEach((l,k)=>{const b=document.createElement('button');b.textContent=l[0];b.onclick=()=>{i=k;setMode('learn')};$('grid').append(b)});
+LESSONS.forEach((l,k)=>$('lesson').add(new Option(l.name,k)));
+$('lesson').onchange=e=>setLesson(+e.target.value);
 $('mLearn').onclick=()=>setMode('learn');$('mQuiz').onclick=()=>setMode('quiz');
-$('hear').onclick=()=>{stop();mode==='quiz'?sayAr(ans):listen(token)};
-$('ok').onclick=right;$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('hear').onclick=()=>sayItem(mode==='quiz'?IT[ans]:IT[i]);
+$('big').onclick=()=>mode==='learn'&&sayItem(IT[i]);
+$('join').onclick=join;$('ok').onclick=right;$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('mute').onclick=()=>setMute(!mute);setMute(mute);
+$('arSel').onchange=e=>{localStorage.setItem('arvoice',e.target.value);pickVoices();sayItem(IT[i])};
 $('stk').textContent='🎁 '+owned.length;$('stk').onclick=()=>alert('Stickers: '+(owned.join(' ')||'none yet'));
-setMode('learn');
+setLesson(0);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>

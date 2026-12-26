@@ -55,12 +55,13 @@ small{color:#7a6a58}
 <div id="sent"></div>
 <div id="say"></div>
 <div id="ctl">
-  <button id="hear">🔊 Hear it</button>
+  <button id="hear">📖 Sentence</button>
+  <button id="wrd">🔊 Word</button>
   <button id="snd">🔤 Sounds</button>
   <button id="ok">👍 Right</button>
   <button id="next">Next ▶</button>
 </div>
-<small>She reads the whole sentence, sliding her finger under each word. Stuck? Quickly tap a word to hear it (only that word lights up); 🔤 Sounds then sounds it out letter by letter. Then press 👍 Right (praise + sticker + next sentence) or Next.</small>
+<small>She reads the whole sentence, sliding her finger under each word. Stuck? Tap a word (only that word lights up and is said). Then: 🔊 Word = that word again, 🔤 Sounds = that word letter by letter, 📖 Sentence = the whole sentence. Then press 👍 Right (praise + sticker + next sentence) or Next.</small>
 <div id="set">
   <button id="mute"></button>
   <select id="voiceSel" title="Voice"></select>
@@ -179,7 +180,9 @@ function select(i){sel=i;words.forEach((x,k)=>x.el.classList.toggle('sel',k===i)
 async function tap(i){stop();const my=token;select(i);bubble(words[i].w);await say(spoken(words[i].w),.7);if(my===token)bubble(READ_MSG)}
 // 🔤 Sounds: only when a parent presses it, sound out the highlighted word letter by letter
 function sounds(){if(sel<0){bubble('Tap a word first.');return}stop();soundOut(sel,token)}
-async function hear(){stop();const my=token;for(let i=0;i<words.length&&my===token;i++){mark(i,'now');await say(spoken(words[i].w),.75);mark(i)}}
+// three ways to listen, all started only by a button: 📖 whole sentence (read smoothly, nothing moves on screen), 🔊 the selected word, 🔤 the selected word letter by letter
+function hear(){stop();say(words.map(x=>spoken(x.w)).join(' ')+'.',.8)}
+function wordSay(){if(sel<0){bubble('Tap a word first.');return}stop();say(spoken(words[sel].w),.7)}
 
 // ---- stickers ----
 function burst(em){for(let i=0;i<16;i++){const s=document.createElement('span');s.className='fx';s.textContent=em;s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),3000)}}
@@ -203,7 +206,7 @@ $('title').textContent=`${NAME}'s Reader`;
 $('title').onclick=()=>{const n=prompt("Child's name?",NAME);if(n){localStorage.setItem('name',n.trim());const s=prompt("How should the voice say it? (e.g. Ah-weh-rish). Leave empty = same.",NAME_SAY===NAME?'':NAME_SAY);localStorage.setItem('namesay',(s||'').trim());location.reload()}};
 [1,2,3].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
 $('story').onchange=e=>{S=+e.target.value;L=0;load()};
-$('hear').onclick=()=>{select(-1);hear()};$('snd').onclick=sounds;$('next').onclick=next;$('ok').onclick=right;
+$('hear').onclick=hear;$('wrd').onclick=wordSay;$('snd').onclick=sounds;$('next').onclick=next;$('ok').onclick=right;
 $('finger').checked=localStorage.getItem('finger')==='1';   // off unless a parent ticks it
 $('finger').onchange=()=>{localStorage.setItem('finger',$('finger').checked?'1':'0');armFinger()};
 $('mute').onclick=()=>setMute(!mute);setMute(mute);
