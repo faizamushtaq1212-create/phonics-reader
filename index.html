@@ -21,6 +21,7 @@ label{font-size:1rem;background:#fff;color:#33261a;border-radius:14px;padding:6p
 .w.tricky{text-decoration:underline wavy #e76f51}
 .w.now{border-color:#ff9f1c;animation:p 1s infinite}
 .w.good{background:#b9f6ca;color:#1b7a34}
+.w.sel{border-color:#ff9f1c;box-shadow:0 0 0 5px #ffd166}
 .g.on{background:#ffd166;border-radius:10px;color:#d62828}
 @keyframes p{50%{transform:scale(1.07)}}
 #say{font-size:1.5rem;min-height:3.4rem;margin:6px 12px;color:#7a2e8a}
@@ -55,10 +56,11 @@ small{color:#7a6a58}
 <div id="say"></div>
 <div id="ctl">
   <button id="hear">🔊 Hear it</button>
+  <button id="snd">🔤 Sounds</button>
   <button id="ok">👍 Right</button>
   <button id="next">Next ▶</button>
 </div>
-<small>She reads the whole sentence, sliding her finger under each word. Stuck? Quickly tap a word to hear it sounded out. Then press 👍 Right (praise + sticker + next sentence) or Next.</small>
+<small>She reads the whole sentence, sliding her finger under each word. Stuck? Quickly tap a word to hear it (only that word lights up); 🔤 Sounds then sounds it out letter by letter. Then press 👍 Right (praise + sticker + next sentence) or Next.</small>
 <div id="set">
   <button id="mute"></button>
   <select id="voiceSel" title="Voice"></select>
@@ -102,7 +104,7 @@ const DI=['ck','sh','ch','th','ng','ll','ss','ff','ee','oo','ai','oa','ar','or']
 const PRAISE=n=>[`Brilliant reading, ${n}!`,`Well done, ${n}! Super reading!`,`Fantastic, ${n}!`,`Great job, ${n}! I am so proud of you!`];
 
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.floor(Math.random()*a.length)];
-let S=0,L=0,words=[],token=0,pointed=false,ft,voice,mute=localStorage.getItem('mute')==='1';
+let S=0,L=0,words=[],sel=-1,token=0,pointed=false,ft,voice,mute=localStorage.getItem('mute')==='1';
 let owned=JSON.parse(localStorage.getItem('stickers')||'[]');
 
 function graphemes(w){const g=[];for(let i=0;i<w.length;){const d=w.slice(i,i+2);if(DI.includes(d.toLowerCase())){g.push(d);i+=2}else{g.push(w[i]);i++}}return g}
@@ -130,7 +132,7 @@ function setMute(m){mute=m;localStorage.setItem('mute',m?'1':'0');$('mute').text
 const READ_MSG='Read the sentence with your finger. Then press 👍 Right.';
 function load(){
   stop();const [txt,em]=STORIES[S].lines[L];
-  $('pic').textContent=em;$('sent').innerHTML='';words=[];
+  $('pic').textContent=em;$('sent').innerHTML='';words=[];sel=-1;
   for(const t of txt.match(/[A-Za-z]+|[^A-Za-z\s]/g)){
     if(!/[A-Za-z]/.test(t)){$('sent').append(t);continue}
     const el=document.createElement('span'),w=t.toLowerCase();
@@ -177,7 +179,11 @@ async function soundOut(i,my){
   gs.forEach(g=>g.classList.add('on'));bubble(`${gs.map(g=>g.textContent).join(' - ')}  →  ${w}`);
   await wait(200);await say(w,.7);gs.forEach(g=>g.classList.remove('on'));bubble(READ_MSG);
 }
-async function tap(i){stop();const my=token;await soundOut(i,my)}
+// quick tap = only that word is highlighted and said as a whole word. Nothing moves by itself.
+function select(i){sel=i;words.forEach((x,k)=>x.el.classList.toggle('sel',k===i))}
+async function tap(i){stop();const my=token;select(i);bubble(words[i].w);await say(spoken(words[i].w),.7);if(my===token)bubble(READ_MSG)}
+// 🔤 Sounds: only when a parent presses it, sound out the highlighted word letter by letter
+function sounds(){if(sel<0){bubble('Tap a word first.');return}stop();soundOut(sel,token)}
 async function hear(){stop();const my=token;for(let i=0;i<words.length&&my===token;i++){mark(i,'now');await say(spoken(words[i].w),.75);mark(i)}}
 
 // ---- stickers ----
@@ -202,7 +208,7 @@ $('title').textContent=`${NAME}'s Reader`;
 $('title').onclick=()=>{const n=prompt("Child's name?",NAME);if(n){localStorage.setItem('name',n.trim());const s=prompt("How should the voice say it? (e.g. Ah-weh-rish). Leave empty = same.",NAME_SAY===NAME?'':NAME_SAY);localStorage.setItem('namesay',(s||'').trim());location.reload()}};
 [1,2,3].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
 $('story').onchange=e=>{S=+e.target.value;L=0;load()};
-$('hear').onclick=hear;$('next').onclick=next;$('ok').onclick=right;
+$('hear').onclick=()=>{select(-1);hear()};$('snd').onclick=sounds;$('next').onclick=next;$('ok').onclick=right;
 $('finger').checked=localStorage.getItem('finger')==='1';   // off unless a parent ticks it
 $('finger').onchange=()=>{localStorage.setItem('finger',$('finger').checked?'1':'0');armFinger()};
 $('mute').onclick=()=>setMute(!mute);setMute(mute);
