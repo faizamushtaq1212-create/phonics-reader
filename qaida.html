@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Qaida - Alif Baa Taa</title>
+<title>Little Reader: Qaida - Alif Baa Taa</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffd166">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:linear-gradient(#e6fff3,#fff7e0 60%,#e8f0ff);color:#33261a;text-align:center;min-height:100vh}
@@ -50,6 +53,7 @@ small{color:#7a6a58}
 </div>
 <small>Learn: listen to the letter, she says it after the voice, then press 👍. Find it: the voice says a letter, she taps it.</small>
 <div id="grid"></div>
+<p><small>Practice aid only: the letter names are read by your device's Arabic voice, which cannot teach exact pronunciation (makharij). Please check with a qualified teacher. &nbsp;<a href="privacy.html">Privacy</a></small></p>
 <div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
 <script>
 // Lesson 1 of the Qaida: the single letters (huroof mufradat), in order. [letter, name spoken with vowel marks, name in English letters]
@@ -120,6 +124,7 @@ $('ok').onclick=right;$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('mute').onclick=()=>setMute(!mute);setMute(mute);
 $('stk').textContent='🎁 '+owned.length;$('stk').onclick=()=>alert('Stickers: '+(owned.join(' ')||'none yet'));
 setMode('learn');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>

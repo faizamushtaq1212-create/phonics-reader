@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Phonics Reader</title>
+<title>Little Reader: Phonics</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffd166">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:linear-gradient(#e0f4ff,#fff0f6 60%,#fff9d6);color:#33261a;text-align:center;min-height:100vh}
@@ -61,6 +64,7 @@ small{color:#7a6a58}
   <select id="voiceSel" title="Voice"></select>
 </div>
 <div id="sounds"></div>
+<p><small><a href="privacy.html">Privacy</a></small></p>
 <div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
 <div id="album"><button id="close">✖ Close</button><h2>My stickers</h2><div id="grid"></div></div>
 <script>
@@ -199,6 +203,7 @@ $('close').onclick=()=>$('album').style.display='none';
 $('stk').textContent='🎁 '+owned.length;
 for(const k of Object.keys(PHONE)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{speechSynthesis.cancel();say(PHONE[k],.55)};$('sounds').append(b)}
 load();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});   // lets the app install and work offline
 </script>
 </body>
 </html>

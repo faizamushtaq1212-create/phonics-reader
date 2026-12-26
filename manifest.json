@@ -1,0 +1,15 @@
+{
+  "name": "Little Reader: Phonics & Qaida",
+  "short_name": "Little Reader",
+  "description": "Simple phonics reading and Alif Baa Taa practice for young children.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff0f6",
+  "theme_color": "#ffd166",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
