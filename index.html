@@ -84,15 +84,21 @@ const STORIES=[
  {lvl:2,name:'Dog and Frog 🐶🐸',lines:[['The dog sat on a log.','🐶🪵'],['The frog hops on the dog.','🐸🐶'],['The frog is in the mud.','🐸'],['The dog and frog can run.','🐶🐸💨']]},
  {lvl:2,name:'Hen Fun 🐔',lines:[['The hen can peck a bug.','🐔🐛'],['The hen and the pig run.','🐔🐷'],['The hen is in the pen.','🐔'],['The red hen got a bug.','🐔🐛']]},
  {lvl:2,name:'What? How? Why? ❓',lines:[['What is in the bag?','👜❓'],['Why is the dog wet?','🐶💦'],['How can the frog hop?','🐸'],['I have a pet hen.','🐔'],['The cat has a hat.','🐱🎩']]},
- {lvl:2,name:'Bug Hunt 🐛',lines:[['A bug is on the log.','🐛🪵'],['The bug can hop up.','🐛'],['The frog got the bug.','🐸🐛'],['The bug is in the mud.','🐛']]}
+ {lvl:2,name:'Bug Hunt 🐛',lines:[['A bug is on the log.','🐛🪵'],['The bug can hop up.','🐛'],['The frog got the bug.','🐸🐛'],['The bug is in the mud.','🐛']]},
+ // level 3: 7-9 word sentences, with sh ch th ck ng ee oo ai oa ar sounds
+ {lvl:3,name:'Duck Pond 🦆',lines:[['The duck and the frog sit in the pond.','🦆🐸'],['The duck can swim and the frog can hop.','🦆🏊'],['The frog is wet but the duck is not.','🐸💦🦆'],['The duck and frog had fun in the sun.','🦆🐸☀️']]},
+ {lvl:3,name:'The Sheep 🐑',lines:[['The sheep can run up the big hill.','🐑⛰️'],['A fat sheep sat in the shed.','🐑🏠'],['The sheep and the hen sat in the sun.','🐑🐔☀️'],['We can see the sheep on the hill.','👀🐑']]},
+ {lvl:3,name:'Thick Mud 🐷',lines:[['The pig can sing and the hen can clap.','🐷🎤🐔👏'],['The thin duck got stuck in the thick mud.','🦆🟤'],['The pig had a long red ring.','🐷💍'],['The hen and pig had lunch at the pond.','🐔🐷🍽️']]},
+ {lvl:3,name:'Moon and Farm 🌙',lines:[['The cat can see the moon in the dark.','🐱🌙'],['The goat sat on a boat in the rain.','🐐⛵🌧️'],['The dog and the cat run to the farm.','🐶🐱🚜'],['The fox can jump and run to the barn.','🦊🏚️']]},
+ {lvl:3,name:'Why? What? How? ❓',lines:[['What can the duck do in the pond?','🦆❓'],['How can the fox jump so far?','🦊💨'],['Why did the sheep go to the farm?','🐑🚜']]}
 ];
 const STICKERS=['🐱','🐶','🐷','🐔','🐸','🦆','🐰','🦁','🐼','🐯','🦄','🐙','🐢','🦋','🌈','⭐','🚀','🍭','🎈','🍓'];
 const PAL=['#ffd6e0','#d6f0ff','#fff3b0','#d9f7be','#e6d6ff','#ffe0b3'];
 // whole-word "tricky" words: word -> how the voice should say it
-const TRICKY={the:'thuh',a:'uh',is:'iz',has:'haz',i:'eye',to:'too',no:'no',go:'go',into:'in too',what:'what',how:'how',why:'why',have:'have'};
+const TRICKY={the:'thuh',a:'uh',is:'iz',has:'haz',i:'eye',to:'too',no:'no',go:'go',into:'in too',what:'what',how:'how',why:'why',have:'have',he:'hee',she:'shee',we:'wee',me:'mee',be:'bee',was:'woz',you:'yoo',are:'ar',my:'my',they:'thay',said:'sed',her:'her',of:'ov',all:'awl',do:'doo',so:'so'};
 // pure letter sounds, spelt so the browser voice says them. If one sounds wrong, change it here.
-const PHONE={s:'sss',a:'ah',t:'tuh',p:'puh',i:'ih',n:'nnn',m:'mmm',d:'duh',g:'guh',o:'aw',c:'kuh',k:'kuh',e:'eh',u:'uh',r:'rrr',h:'huh',b:'buh',f:'fff',l:'lll',j:'juh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz',q:'kwuh',ck:'kuh',sh:'shh',ch:'chuh',th:'thh',ng:'ng',ll:'lll',ss:'sss',ff:'fff'};
-const DI=['ck','sh','ch','th','ng','ll','ss','ff'];
+const PHONE={s:'sss',a:'ah',t:'tuh',p:'puh',i:'ih',n:'nnn',m:'mmm',d:'duh',g:'guh',o:'aw',c:'kuh',k:'kuh',e:'eh',u:'uh',r:'rrr',h:'huh',b:'buh',f:'fff',l:'lll',j:'juh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz',q:'kwuh',ck:'kuh',sh:'shh',ch:'chuh',th:'thh',ng:'ng',ll:'lll',ss:'sss',ff:'fff',ee:'eee',oo:'oo',ai:'ay',oa:'oh',ar:'ar',or:'or'};
+const DI=['ck','sh','ch','th','ng','ll','ss','ff','ee','oo','ai','oa','ar','or'];
 const PRAISE=n=>[`Brilliant reading, ${n}!`,`Well done, ${n}! Super reading!`,`Fantastic, ${n}!`,`Great job, ${n}! I am so proud of you!`];
 
 const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.floor(Math.random()*a.length)];
@@ -194,7 +200,7 @@ function next(){L++;if(L>=STORIES[S].lines.length){L=0;S=(S+1)%STORIES.length}lo
 $('title').textContent=`${NAME}'s Reader`;
 // tap the title to change the name / how the voice says it
 $('title').onclick=()=>{const n=prompt("Child's name?",NAME);if(n){localStorage.setItem('name',n.trim());const s=prompt("How should the voice say it? (e.g. Ah-weh-rish). Leave empty = same.",NAME_SAY===NAME?'':NAME_SAY);localStorage.setItem('namesay',(s||'').trim());location.reload()}};
-[1,2].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
+[1,2,3].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
 $('story').onchange=e=>{S=+e.target.value;L=0;load()};
 $('hear').onclick=hear;$('next').onclick=next;$('ok').onclick=right;
 $('finger').checked=localStorage.getItem('finger')==='1';   // off unless a parent ticks it
