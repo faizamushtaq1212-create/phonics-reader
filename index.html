@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phonics Reader</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Comic Sans MS","Chalkboard SE",sans-serif;background:linear-gradient(#e0f4ff,#fff0f6 60%,#fff9d6);color:#33261a;text-align:center;min-height:100vh}
+header{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:10px;background:linear-gradient(90deg,#ff6b6b,#ffd166,#80ed99,#4cc9f0,#b388ff);color:#fff}
+header h1{margin:0;font-size:1.6rem;text-shadow:2px 2px 0 #33261a}
+select,button{font:inherit;font-size:1.2rem;border-radius:18px;border:3px solid #33261a;padding:10px 18px;background:#fff;cursor:pointer;color:#33261a}
+button:active{transform:scale(.95)}
+label{font-size:1rem;background:#fff;color:#33261a;border-radius:14px;padding:6px 10px}
+#pic{font-size:min(12rem,30vw);line-height:1.1;margin-top:8px}
+#sent{font-size:clamp(2.2rem,7.5vw,4.8rem);margin:8px;line-height:1.7;touch-action:none;user-select:none;-webkit-user-select:none}
+.w{display:inline-block;margin:.1em .15em;padding:0 .2em;border-radius:18px;border:4px solid transparent;background:var(--c);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.w.tricky{text-decoration:underline wavy #e76f51}
+.w.now{border-color:#ff9f1c;animation:p 1s infinite}
+.w.good{background:#b9f6ca;color:#1b7a34}
+.w.help{background:#ffd5b5;color:#c2410c}
+.g.on{background:#ffd166;border-radius:10px;color:#d62828}
+@keyframes p{50%{transform:scale(1.07)}}
+#say{font-size:1.5rem;min-height:3.4rem;margin:6px 12px;color:#7a2e8a}
+#ctl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
+#mic{background:#4cc9f0;font-size:1.6rem}
+#hear{background:#ffe066}
+#ok{background:#ffb3c6}
+#next{background:#c7f9cc}
+#next.pulse{background:#80ed99;animation:p 1s infinite}
+#sounds{margin:20px 8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#sounds button{font-size:1rem;padding:6px 12px;border-width:2px}
+small{color:#7a6a58}
+.fx{position:fixed;top:-3rem;font-size:2.5rem;animation:fall 2.2s linear forwards;pointer-events:none;z-index:9}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+#pop{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;font-size:2rem;background:rgba(255,255,255,.75);pointer-events:none;z-index:8}
+#pop span{font-size:14rem;animation:p .6s infinite}
+#album{position:fixed;inset:0;background:#fffbe6;display:none;overflow:auto;padding:16px;z-index:10}
+#grid{font-size:3.5rem;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <select id="story"></select>
+  <button id="stk">🎁 0</button>
+  <label><input type="checkbox" id="finger" checked> 👆 finger check</label>
+</header>
+<div id="pic"></div>
+<div id="sent"></div>
+<div id="say"></div>
+<div id="ctl">
+  <button id="mic">🎤 Start</button>
+  <button id="hear">🔊 Hear it</button>
+  <button id="ok">👍 Right</button>
+  <button id="next">Next ▶</button>
+</div>
+<small>Put your finger under each word. Tap a word (when not reading) to hear it sounded out. 👍 = parent says "she read it right". Use Chrome or Edge.</small>
+<div id="sounds"></div>
+<div id="pop"><span id="popem"></span><div>New sticker! 🎉</div></div>
+<div id="album"><button id="close">✖ Close</button><h2>My stickers</h2><div id="grid"></div></div>
+<script>
+// child's name is asked once and kept only in this phone's browser (never in the public page)
+const NAME=localStorage.getItem('name')||(()=>{const n=(prompt("What is the child's name?")||'friend').trim()||'friend';localStorage.setItem('name',n);return n})();
+const NAME_SAY=localStorage.getItem('namesay')||NAME;   // spelling the voice uses (tap the title to change)
+
+// ---- content: lvl 1 = 3-4 word sentences, lvl 2 = 5-6 words. Add stories here ----
+const STORIES=[
+ {lvl:1,name:'The Cat 🐱',lines:[['A cat sat.','🐱'],['The cat has a hat.','🐱🎩'],['The cat can nap.','🐱😴'],['The cat is in a bag.','🐱👜']]},
+ {lvl:1,name:'The Dog 🐶',lines:[['The dog can run.','🐶💨'],['The dog got a log.','🐶🪵'],['The dog dug in the mud.','🐶🕳️'],['The dog is wet.','🐶💦']]},
+ {lvl:1,name:'The Pig 🐷',lines:[['A pig can dig.','🐷⛏️'],['The pig is big.','🐷'],['The pig sat in the mud.','🐷'],['The pig has a nap.','🐷😴']]},
+ {lvl:1,name:'The Hen 🐔',lines:[['The hen sat in a pen.','🐔'],['The hen can peck.','🐔🌾'],['The hen is red.','🐔'],['The hen got a bug.','🐔🐛']]},
+ {lvl:1,name:'The Frog 🐸',lines:[['The frog can hop.','🐸'],['The frog sat on a log.','🐸🪵'],['The frog is wet.','🐸💦'],['The frog got a bug.','🐸🐛']]},
+ {lvl:2,name:'Cat and Hat 🐱🎩',lines:[['The cat is in the hat.','🐱🎩'],['The cat sat on a mat.','🐱'],['The cat and the dog run.','🐱🐶'],['The cat has a red bag.','🐱👜']]},
+ {lvl:2,name:'Pig in Mud 🐷',lines:[['The pig sat in the mud.','🐷'],['The big pig can dig.','🐷⛏️'],['The pig and the hen sat.','🐷🐔'],['The pig has a big nap.','🐷😴']]},
+ {lvl:2,name:'Dog and Frog 🐶🐸',lines:[['The dog sat on a log.','🐶🪵'],['The frog hops on the dog.','🐸🐶'],['The frog is in the mud.','🐸'],['The dog and frog can run.','🐶🐸💨']]},
+ {lvl:2,name:'Hen Fun 🐔',lines:[['The hen can peck a bug.','🐔🐛'],['The hen and the pig run.','🐔🐷'],['The hen is in the pen.','🐔'],['The red hen got a bug.','🐔🐛']]},
+ {lvl:2,name:'What? How? Why? ❓',lines:[['What is in the bag?','👜❓'],['Why is the dog wet?','🐶💦'],['How can the frog hop?','🐸'],['I have a pet hen.','🐔'],['The cat has a hat.','🐱🎩']]},
+ {lvl:2,name:'Bug Hunt 🐛',lines:[['A bug is on the log.','🐛🪵'],['The bug can hop up.','🐛'],['The frog got the bug.','🐸🐛'],['The bug is in the mud.','🐛']]}
+];
+const STICKERS=['🐱','🐶','🐷','🐔','🐸','🦆','🐰','🦁','🐼','🐯','🦄','🐙','🐢','🦋','🌈','⭐','🚀','🍭','🎈','🍓'];
+const PAL=['#ffd6e0','#d6f0ff','#fff3b0','#d9f7be','#e6d6ff','#ffe0b3'];
+// whole-word "tricky" words: word -> how the voice should say it
+const TRICKY={the:'thuh',a:'uh',is:'iz',has:'haz',i:'eye',to:'too',no:'no',go:'go',into:'in too',what:'what',how:'how',why:'why',have:'have'};
+// pure letter sounds, spelt so the browser voice says them. If one sounds wrong, change it here.
+const PHONE={s:'sss',a:'ah',t:'tuh',p:'puh',i:'ih',n:'nnn',m:'mmm',d:'duh',g:'guh',o:'aw',c:'kuh',k:'kuh',e:'eh',u:'uh',r:'rrr',h:'huh',b:'buh',f:'fff',l:'lll',j:'juh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz',q:'kwuh',ck:'kuh',sh:'shh',ch:'chuh',th:'thh',ng:'ng',ll:'lll',ss:'sss',ff:'fff'};
+const DI=['ck','sh','ch','th','ng','ll','ss','ff'];
+const PRAISE=['Yes!','Good reading!',"That's right!",'Super!','Lovely!'];
+
+const $=id=>document.getElementById(id),wait=ms=>new Promise(r=>setTimeout(r,ms)),rnd=a=>a[Math.floor(Math.random()*a.length)];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let S=0,L=0,words=[],wi=0,tries=0,token=0,rec=null,forced=null,hard=[],running=false,pointed=false,okCount=0,voice;
+let owned=JSON.parse(localStorage.getItem('stickers')||'[]');
+
+function graphemes(w){const g=[];for(let i=0;i<w.length;){const d=w.slice(i,i+2);if(DI.includes(d.toLowerCase())){g.push(d);i+=2}else{g.push(w[i]);i++}}return g}
+const spoken=w=>TRICKY[w]||w;
+
+// ---- voice out ----
+function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/en-GB/i.test(x.lang)&&/sonia|libby|hazel|susan|female/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
+speechSynthesis.onvoiceschanged=pickVoice;pickVoice();
+function say(t,rate=.85){return new Promise(r=>{const u=new SpeechSynthesisUtterance(t),tm=setTimeout(r,9000);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-GB';u.rate=rate;u.pitch=1.1;u.onend=u.onerror=()=>{clearTimeout(tm);r()};speechSynthesis.speak(u)})}
+const bubble=t=>$('say').textContent=t;
+const sayName=t=>t.split(NAME).join(NAME_SAY);   // use for lines that contain the name
+const talk=async t=>{bubble(t);await say(sayName(t))};
+
+// ---- screen ----
+function load(){
+  stop();const [txt,em]=STORIES[S].lines[L];
+  $('pic').textContent=em;$('sent').innerHTML='';words=[];wi=0;tries=0;pointed=false;
+  for(const t of txt.match(/[A-Za-z]+|[^A-Za-z\s]/g)){
+    if(!/[A-Za-z]/.test(t)){$('sent').append(t);continue}
+    const el=document.createElement('span'),w=t.toLowerCase(),i=words.length;
+    el.className='w'+(TRICKY[w]?' tricky':'');el.style.setProperty('--c',PAL[i%PAL.length]);
+    graphemes(t).forEach(g=>{const s=document.createElement('span');s.className='g';s.textContent=g;el.append(s)});
+    el.onclick=()=>{if(!running)tap(i)};$('sent').append(el);words.push({w,el});
+  }
+  $('next').classList.remove('pulse');$('story').value=S;bubble(`Hi ${NAME}! Press 🎤 Start, then put your finger on the glowing word.`);
+}
+function mark(i,c){const el=words[i].el;el.classList.remove('now','good','help');if(c)el.classList.add(c)}
+function stop(){running=false;token++;forced=null;if(rec){try{rec.abort()}catch{}rec=null}speechSynthesis.cancel();$('mic').textContent='🎤 Start'}
+
+// ---- finger: she must touch the current word (touch or mouse-drag) ----
+function touchAt(e){
+  if(!running||!words[wi]||(e.pointerType==='mouse'&&!e.buttons))return;
+  const w=document.elementFromPoint(e.clientX,e.clientY)?.closest('.w');
+  if(w&&w===words[wi].el)pointed=true;
+}
+document.addEventListener('pointerdown',touchAt);document.addEventListener('pointermove',touchAt);
+async function needFinger(my){
+  while(!pointed&&my===token){
+    await talk(`${NAME}, put your finger on the word. 👆`);
+    for(let t=0;t<40&&!pointed&&my===token;t++)await wait(250);
+  }
+}
+
+// ---- sounding out: c ... a ... t ... cat ----
+async function soundOut(i,my){
+  const {w,el}=words[i],gs=[...el.querySelectorAll('.g')];
+  if(TRICKY[w]){gs.forEach(g=>g.classList.add('on'));bubble(`"${w}" is a tricky word. We just remember it!`);await say('Tricky word!');if(my===token)await say(spoken(w),.7);gs.forEach(g=>g.classList.remove('on'));return}
+  for(const g of gs){
+    if(my!==token)break;g.classList.add('on');const k=g.textContent.toLowerCase();bubble(k);
+    await say(PHONE[k]||k,.55);await wait(150);g.classList.remove('on');
+  }
+  if(my!==token)return;
+  gs.forEach(g=>g.classList.add('on'));bubble(`${gs.map(g=>g.textContent).join(' - ')}  →  ${w}`);
+  await wait(200);await say(w,.7);gs.forEach(g=>g.classList.remove('on'));
+}
+async function tap(i){stop();const my=token;await soundOut(i,my)}
+
+// ---- listening ----
+function listen(){return new Promise(res=>{
+  if(!SR)return res({t:'nomic'});
+  const r=new SR();rec=r;r.lang='en-GB';r.maxAlternatives=5;r.interimResults=false;let done=false;
+  const fin=x=>{if(done)return;done=true;forced=null;rec=null;try{r.abort()}catch{}res(x)};forced=fin;
+  r.onresult=e=>{
+    const alts=Array.from(e.results[0]).map(a=>a.transcript.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean));
+    alts.some(a=>a.includes(words[wi].w))?fin({t:'ok'}):fin({t:'wrong',heard:(alts[0]||[]).join(' ')});
+  };
+  r.onerror=e=>fin({t:['not-allowed','service-not-allowed'].includes(e.error)?'denied':'silent'});
+  r.onend=()=>fin({t:'silent'});
+  try{r.start()}catch{fin({t:'silent'})}
+})}
+
+// ---- stickers ----
+function burst(em){for(let i=0;i<16;i++){const s=document.createElement('span');s.className='fx';s.textContent=em;s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),3000)}}
+async function award(){
+  const em=rnd(STICKERS);owned.push(em);localStorage.setItem('stickers',JSON.stringify(owned));$('stk').textContent='🎁 '+owned.length;
+  $('popem').textContent=em;$('pop').style.display='flex';burst(em);await wait(2300);$('pop').style.display='none';
+}
+
+// ---- the teacher loop ----
+async function run(){
+  if(running)return;running=true;const my=++token;$('mic').textContent='⏹ Stop';
+  while(my===token&&wi<words.length){
+    mark(wi,'now');bubble('Read the glowing word 👂');
+    if($('finger').checked){await needFinger(my);if(my!==token)return}
+    const r=await listen();if(my!==token)return;
+    if(r.t==='denied'||r.t==='nomic'){bubble(r.t==='denied'?'Please allow the microphone, then press Start.':'Please open this in Chrome or Edge.');stop();return}
+    if(r.t==='ok'||r.t==='parent'){
+      mark(wi,'good');tries=0;wi++;pointed=false;
+      if(wi<words.length)await talk(++okCount%3===0?`Well done, ${NAME}!`:rnd(PRAISE));
+      continue;
+    }
+    tries++;
+    if(tries===1){ // let her try again by herself first: encourage, do not correct yet
+      await talk(r.t==='wrong'?`Nearly, ${NAME}! Have another go. Sound it out.`:`Take your time, ${NAME}. Have a go. Look at the first sound.`);
+      continue;
+    }
+    if(tries>=4){ // say it together and move on; remember it for practice
+      await talk(`Let's say it together: ${words[wi].w}`);if(my!==token)return;
+      await say(spoken(words[wi].w),.7);if(my!==token)return;
+      mark(wi,'help');hard.push(words[wi].w);tries=0;wi++;pointed=false;continue;
+    }
+    const msg=r.t==='wrong'&&r.heard?`You said ${r.heard}. Let's sound it out together.`:`Let's sound it out together.`;
+    await talk(msg);if(my!==token)return;
+    await soundOut(wi,my);if(my!==token)return;
+    await talk(`Now you try, ${NAME}! 🎤`);
+  }
+  if(my!==token)return;
+  running=false;$('mic').textContent='🎤 Start';
+  const last=L===STORIES[S].lines.length-1;
+  bubble(`Brilliant reading, ${NAME}! 🎉`);
+  const sentence=words.map(x=>spoken(x.w)).join(' ');
+  await say(sayName(`Brilliant reading, ${NAME}! ${sentence}`),.8);
+  await award();
+  if(last){await talk(`You finished the story, ${NAME}! Fantastic!`);
+    if(hard.length){const h=[...new Set(hard)].join(', ');bubble('Words to practise: '+h);await say('Let us practise these words next time: '+h);hard=[]}}
+  $('next').classList.add('pulse');
+}
+
+async function hear(){stop();const my=token;for(let i=0;i<words.length&&my===token;i++){mark(i,'now');await say(spoken(words[i].w),.75);mark(i)}}
+function next(){L++;if(L>=STORIES[S].lines.length){L=0;S=(S+1)%STORIES.length}load();run()}
+
+// ---- wiring ----
+$('title').textContent=`${NAME}'s Reader`;
+// tap the title to change the name / how the voice says it
+$('title').onclick=()=>{const n=prompt("Child's name?",NAME);if(n){localStorage.setItem('name',n.trim());const s=prompt("How should the voice say it? (e.g. Ah-weh-rish). Leave empty = same.",NAME_SAY===NAME?'':NAME_SAY);localStorage.setItem('namesay',(s||'').trim());location.reload()}};
+[1,2].forEach(l=>{const g=document.createElement('optgroup');g.label='Level '+l;STORIES.forEach((s,i)=>{if(s.lvl===l)g.append(new Option(s.name,i))});$('story').append(g)});
+$('story').onchange=e=>{S=+e.target.value;L=0;load()};
+$('mic').onclick=()=>running?stop():run();
+$('hear').onclick=hear;$('next').onclick=next;
+$('ok').onclick=()=>forced&&forced({t:'parent'});
+$('stk').onclick=()=>{$('grid').textContent=owned.join(' ')||'Read a sentence to win your first sticker!';$('album').style.display='block'};
+$('close').onclick=()=>$('album').style.display='none';
+$('stk').textContent='🎁 '+owned.length;
+for(const k of Object.keys(PHONE)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{speechSynthesis.cancel();say(PHONE[k],.55)};$('sounds').append(b)}
+load();
+</script>
+</body>
+</html>
