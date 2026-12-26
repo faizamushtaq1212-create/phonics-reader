@@ -162,7 +162,7 @@ document.addEventListener('pointerup',e=>{
 // ---- sounding out: c ... a ... t ... cat ----
 async function soundOut(i,my){
   const {w,el}=words[i],gs=[...el.querySelectorAll('.g')];
-  if(TRICKY[w]){gs.forEach(g=>g.classList.add('on'));bubble(`"${w}" is a tricky word. We just remember it!`);await say('Tricky word!');if(my===token)await say(spoken(w),.7);gs.forEach(g=>g.classList.remove('on'));return}
+  if(TRICKY[w]){gs.forEach(g=>g.classList.add('on'));bubble(w);await say(spoken(w),.7);gs.forEach(g=>g.classList.remove('on'));bubble(READ_MSG);return}   // tricky word: just say the word, nothing else
   for(const g of gs){
     if(my!==token)break;g.classList.add('on');const k=g.textContent.toLowerCase();bubble(k);
     await say(PHONE[k]||k,.55);await wait(150);g.classList.remove('on');
