@@ -146,12 +146,15 @@ function touchAt(e){
   const at=document.elementFromPoint(e.clientX,e.clientY),w=at?.closest('.w'),g=at?.closest('.g');
   if(!w)return;
   if(!pointed){pointed=true;bubble(READ_MSG)}
-  if(g&&!g.classList.contains('on')){w.querySelectorAll('.g.on').forEach(x=>x.classList.remove('on'));g.classList.add('on')}
+  const wd=words.find(x=>x.el===w);if(!wd)return;wd.touching=true;
+  // letters light up one by one only the FIRST time this word is touched; touching it again (reading the whole word) shows nothing
+  if(!wd.seen&&g&&!g.classList.contains('on')){w.querySelectorAll('.g.on').forEach(x=>x.classList.remove('on'));g.classList.add('on')}
 }
 document.addEventListener('pointerdown',e=>{touchAt(e);const w=wordAt(e);down=w?{w,x:e.clientX,y:e.clientY,t:Date.now()}:null});
 document.addEventListener('pointermove',touchAt);
 document.addEventListener('pointerup',e=>{
   document.querySelectorAll('.g.on').forEach(x=>x.classList.remove('on'));
+  words.forEach(x=>{if(x.touching){x.seen=true;x.touching=false}});
   if(down&&Date.now()-down.t<350&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<12){const i=words.findIndex(x=>x.el===down.w);if(i>=0)tap(i)}
   down=null;
 });
